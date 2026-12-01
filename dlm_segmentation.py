@@ -165,8 +165,6 @@ def segment_image(image_path: Path, out_dir: Path, av_model, vessels_model, disc
         save_image(vein_probs, out_dir, "vei_probs")
         save_image(vessels_probs, out_dir, "vessels_probs")
         Image.fromarray(disc_mask).save(out_dir / "disc_mask.png")
-
-        # cv2.imwrite(out_dir / f'{filename}_CLAHE.png', img_CLAHE, [cv2.IMWRITE_PNG_COMPRESSION, 3])
         print(f"Saved outputs to {out_dir}")
 
     cv2.imwrite(out_dir / f'{filename}_CLAHE.png', img_CLAHE, [cv2.IMWRITE_PNG_COMPRESSION, 3])
