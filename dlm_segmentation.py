@@ -46,8 +46,6 @@ def save_channels(probs: np.ndarray, out_dir: Path, prefix: str) -> None:
             probs[..., c].astype(np.float32),
             photometric="minisblack",
         )
-        # heatmap = (np.clip(probs[..., c], 0, 1) * 255).astype(np.uint8)
-        # Image.fromarray(heatmap).save(out_dir / f"{prefix}_ch{c}.png")
 
 def save_image(image: np.ndarray, out_dir: Path, prefix: str) -> None:
     # Float32 TIFF: (H, W, C)
@@ -163,9 +161,9 @@ def segment_image(image_path: Path, out_dir: Path, av_model, vessels_model, disc
 
     filename = image_path.stem
     if save_result:
-        save_channels(artery_probs, out_dir, "art_probs")
-        save_channels(vein_probs, out_dir, "vei_probs")
-        save_channels(vessels_probs, out_dir, "vessels_probs")
+        save_image(artery_probs, out_dir, "art_probs")
+        save_image(vein_probs, out_dir, "vei_probs")
+        save_image(vessels_probs, out_dir, "vessels_probs")
         Image.fromarray(disc_mask).save(out_dir / "disc_mask.png")
 
         # cv2.imwrite(out_dir / f'{filename}_CLAHE.png', img_CLAHE, [cv2.IMWRITE_PNG_COMPRESSION, 3])
@@ -227,11 +225,11 @@ def main(image_path: str, out_dir: str, device: str | None = None, model_dir: st
     elif image_path.is_file():
         # If out_dir is an existing dir, keep the original filename
         if out_dir.is_dir() and out_dir.name != image_path.stem:
-            dst = out_dir / image_path.name
+            dst = out_dir / image_path.stem
         else:
             dst = out_dir
         dst.mkdir(parents=True, exist_ok=True)
-        artery_mask, vein_mask = segment_image(image_path, dst, **args)
+        artery_mask, vein_mask = segment_image(image_path, dst, save_result=True, **args)
         Image.fromarray((artery_mask * 255).astype(np.uint8)).save(dst / f'{filename}_artery_mask.png')
         Image.fromarray((vein_mask * 255).astype(np.uint8)).save(dst / f'{filename}_vein_mask.png')
         
