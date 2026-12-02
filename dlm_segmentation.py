@@ -13,6 +13,7 @@ DEFAULT_MODEL_DIR below), using the layout from vascx.inference.model_config:
 
 import os
 import sys
+import argparse
 from pathlib import Path
 
 import cv2
@@ -172,7 +173,19 @@ def segment_image(image_path: Path, out_dir: Path, av_model, vessels_model, disc
     
 
 
-def main(image_path: str, out_dir: str, device: str | None = None, model_dir: str | None = None) -> None:
+def main(image_path: str, out_dir: str, 
+         device: str = "cpu", 
+         model_dir: str | None = None, 
+         save_hidden: bool=False) -> None:
+    
+    # Convert string arguments from sys.argv properly
+    if isinstance(save_hidden, str):
+        save_hidden = save_hidden.lower() in ("true", "1", "yes")
+    if device == "None" or device == "":
+        device = None
+    if model_dir == "None" or model_dir == "":
+        model_dir = None
+
     IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.bmp', '.tif', '.tiff', '.webp'}
     model_dir = Path(model_dir or os.environ.get("VASCX_MODEL_DIR") or DEFAULT_MODEL_DIR)
     model_dir = Path(DEFAULT_MODEL_DIR)
@@ -214,7 +227,7 @@ def main(image_path: str, out_dir: str, device: str | None = None, model_dir: st
                 continue
             dst = out_dir / src.stem
             dst.mkdir(parents=True, exist_ok=True)
-            artery_mask, vein_mask = segment_image(src, dst, **args)
+            artery_mask, vein_mask = segment_image(src, dst, save_result=save_hidden, **args)
             Image.fromarray((artery_mask * 255).astype(np.uint8)).save(dst / f'{src.stem}_artery_mask.png')
             Image.fromarray((vein_mask * 255).astype(np.uint8)).save(dst / f'{src.stem}_vein_mask.png')
                     
@@ -227,7 +240,7 @@ def main(image_path: str, out_dir: str, device: str | None = None, model_dir: st
         else:
             dst = out_dir
         dst.mkdir(parents=True, exist_ok=True)
-        artery_mask, vein_mask = segment_image(image_path, dst, save_result=True, **args)
+        artery_mask, vein_mask = segment_image(image_path, dst, save_result=save_hidden, **args)
         Image.fromarray((artery_mask * 255).astype(np.uint8)).save(dst / f'{filename}_artery_mask.png')
         Image.fromarray((vein_mask * 255).astype(np.uint8)).save(dst / f'{filename}_vein_mask.png')
         
@@ -238,4 +251,13 @@ def main(image_path: str, out_dir: str, device: str | None = None, model_dir: st
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("image_path")
+    parser.add_argument("out_dir")
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--model-dir", default=None)
+    parser.add_argument("--save-hidden", action="store_true")
+    
+    args = parser.parse_args()
+    main(args.image_path, args.out_dir, args.device, args.model_dir, args.save_hidden)
+
